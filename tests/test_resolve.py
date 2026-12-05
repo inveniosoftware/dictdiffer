@@ -1,4 +1,5 @@
 # SPDX-FileCopyrightText: 2015 CERN.
+# SPDX-FileCopyrightText: 2026 Zhuyuyangyy.
 # SPDX-License-Identifier: MIT
 
 import unittest
@@ -136,6 +137,47 @@ class ResolverTest(unittest.TestCase):
         r.resolve_conflicts([p1], [p2], c)
 
         self.assertEqual(r.unresolved_conflicts, [])
+
+    def test_missing_action_falls_back_to_parent(self):
+        p1 = ('change', ('a', 'b'), (0, 1))
+        p2 = ('change', ('a', 'b'), (0, 2))
+        c = [Conflict(p1, p2)]
+
+        calls = []
+
+        def fallback(*args):
+            calls.append('fallback')
+            return True
+
+        r = Resolver({('a',): fallback})
+        r.resolve_conflicts([p1], [p2], c)
+
+        self.assertEqual(calls, ['fallback'])
+        self.assertEqual(r.unresolved_conflicts, [])
+
+    def test_action_key_error_is_not_swallowed(self):
+        p1 = ('change', ('a', 'b'), (0, 1))
+        p2 = ('change', ('a', 'b'), (0, 2))
+        c = [Conflict(p1, p2)]
+
+        calls = []
+        error = KeyError('failure')
+
+        def specific(*args):
+            calls.append('specific')
+            raise error
+
+        def fallback(*args):
+            calls.append('fallback')
+            return True
+
+        r = Resolver({('a', 'b'): specific, ('a',): fallback})
+
+        with self.assertRaises(KeyError) as context:
+            r.resolve_conflicts([p1], [p2], c)
+
+        self.assertIs(error, context.exception)
+        self.assertEqual(calls, ['specific'])
 
     def test_manual_resolve_conflicts(self):
         p1 = ('add', 'foo', [(0, 0)])

@@ -1,4 +1,5 @@
 # SPDX-FileCopyrightText: 2015 CERN.
+# SPDX-FileCopyrightText: 2026 Zhuyuyangyy.
 # SPDX-License-Identifier: MIT
 
 import unittest
@@ -70,6 +71,30 @@ class MergerTest(unittest.TestCase):
             m.run()
         except UnresolvedConflictsException:
             self.fail('UnresolvedConflictsException should not be raised')
+
+    def test_run_propagates_action_key_error(self):
+        calls = []
+        error = KeyError('required-policy')
+
+        def specific(conflict, *args):
+            calls.append('specific')
+            raise error
+
+        def fallback(conflict, *args):
+            calls.append('fallback')
+            conflict.take = 'f'
+            return True
+
+        m = Merger(
+            {'a': {'b': 0}}, {'a': {'b': 1}}, {'a': {'b': 2}},
+            {('a', 'b'): specific, ('a',): fallback},
+        )
+
+        with self.assertRaises(KeyError) as context:
+            m.run()
+
+        self.assertIs(error, context.exception)
+        self.assertEqual(calls, ['specific'])
 
 
 if __name__ == '__main__':
