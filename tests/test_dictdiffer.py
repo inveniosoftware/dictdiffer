@@ -712,6 +712,17 @@ class SwapperTests(unittest.TestCase):
         reverted = revert(diffed, second)
         assert reverted == first
 
+    def test_revert_list_of_three(self):
+        for expand in (False, True):
+            first = {'a': [1, 2, 3]}
+            second = {'a': []}
+            result = list(diff(first, second, expand=expand))
+            assert patch(result, first) == second
+            assert revert(result, second) == first
+            result = list(diff(second, first, expand=expand))
+            assert patch(result, second) == first
+            assert revert(result, first) == second
+
     def test_list_of_different_length(self):
         """Check that one can revert list with different length."""
         first = [1]
