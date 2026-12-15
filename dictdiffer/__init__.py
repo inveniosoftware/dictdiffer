@@ -357,7 +357,7 @@ def swap(diff_result):
         return REMOVE, node, list(reversed(changes))
 
     def remove(node, changes):
-        return ADD, node, changes
+        return ADD, node, list(reversed(changes))
 
     def change(node, changes):
         first, second = changes
@@ -369,7 +369,10 @@ def swap(diff_result):
         CHANGE: change
     }
 
-    for action, node, change in diff_result:
+    # Apply the inverse operations in reverse order so that list
+    # insertions/deletions at recorded indices undo each other correctly
+    # (e.g. expanded diffs with one entry per list element).
+    for action, node, change in reversed(list(diff_result)):
         yield swappers[action](node, change)
 
 
