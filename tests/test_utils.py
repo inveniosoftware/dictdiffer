@@ -61,6 +61,47 @@ class UtilsTest(unittest.TestCase):
         self.assertEqual(('apple', '+'), wd.query_path(('apple', 'mango')))
         self.assertEqual(('foo', 'bar'), wd.query_path(('foo', 'bar')))
 
+    def test_wildcarddict_update(self):
+        wd = WildcardDict()
+        wd.update({('authors', '*'): 'star', ('apple', '+'): 'plus'})
+
+        self.assertEqual('star', wd[('authors', 1)])
+        self.assertEqual('star', wd[('authors', 1, 'name')])
+        self.assertEqual('plus', wd[('apple', 'banana')])
+        self.assertEqual(('authors', '*'), wd.query_path(('authors', 1)))
+        self.assertEqual(('apple', '+'), wd.query_path(('apple', 'banana')))
+
+        # Iterable-of-pairs form.
+        wd = WildcardDict()
+        wd.update([(('authors', '*'), 'star')])
+        self.assertEqual('star', wd[('authors', 1)])
+
+        with self.assertRaises(TypeError):
+            wd.update({}, {})
+
+    def test_wildcarddict_setdefault(self):
+        wd = WildcardDict()
+
+        self.assertEqual('star', wd.setdefault(('authors', '*'), 'star'))
+        self.assertEqual('star', wd[('authors', 1)])
+
+        # An existing exact key is returned unchanged.
+        self.assertEqual('star', wd.setdefault(('authors', '*'), 'other'))
+        self.assertEqual('star', wd[('authors', '*')])
+
+        # A key matched only by a wildcard is still inserted exactly,
+        # matching dict.setdefault semantics.
+        self.assertEqual('exact', wd.setdefault(('authors', 1), 'exact'))
+        self.assertEqual('exact', wd[('authors', 1)])
+        self.assertEqual('star', wd[('authors', 2)])
+
+    def test_wildcarddict_ior(self):
+        wd = WildcardDict({('apple', '+'): 'plus'})
+        wd |= {('authors', '*'): 'star'}
+
+        self.assertEqual('star', wd[('authors', 1)])
+        self.assertEqual('plus', wd[('apple', 'banana')])
+
     def test_pathlimit(self):
         path_limit = PathLimit([('author', 'name')])
         self.assertFalse(path_limit.path_is_limit(('author')))
