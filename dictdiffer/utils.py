@@ -81,6 +81,46 @@ class WildcardDict(dict):
         if key[-1] == '*':
             self.star_keys.add(key[:-1])
 
+    def update(self, *args, **kwargs):
+        """Update items, keeping the wildcard lookup indices in sync.
+
+        ``dict.update`` does not call the overridden ``__setitem__``,
+        so wildcard keys added through it would never be indexed and
+        wildcard lookups for them would raise ``KeyError``.
+        """
+        if len(args) > 1:
+            raise TypeError('update expected at most 1 argument, got {}'
+                            .format(len(args)))
+
+        if args:
+            other = args[0]
+            if hasattr(other, 'keys'):
+                for key in other.keys():
+                    self[key] = other[key]
+            else:
+                for key, value in other:
+                    self[key] = value
+
+        for key, value in kwargs.items():
+            self[key] = value
+
+    def setdefault(self, key, default=None):
+        """Return the value for *key*, inserting *default* if missing.
+
+        Like ``update``, ``dict.setdefault`` bypasses ``__setitem__``,
+        so an inserted wildcard key must be indexed explicitly.
+        """
+        if dict.__contains__(self, key):
+            return dict.__getitem__(self, key)
+
+        self[key] = default
+        return default
+
+    def __ior__(self, other):
+        """Merge *other* in place, keeping wildcard indices in sync."""
+        self.update(other)
+        return self
+
     def query_path(self, key):
         """Return the key (path) that matches the queried key.
 
