@@ -753,5 +753,17 @@ def test_ignore_dotted_ignore_key(ignore, dot_notation, diff_size):
                   ignore=[ignore])))
 
 
+def test_ignore_list_index():
+    assert list(diff([1, 2], [9, 2], ignore=[0])) == []
+    assert list(diff({'a': [1, 2]}, {'a': [9, 2]},
+                     ignore=[['a', 0]])) == []
+    assert list(diff({'a': [1]}, {'a': [1, 2, 3]},
+                     ignore=[['a', 1]])) == [
+        ('add', 'a', [(2, 3)])]
+    assert list(diff({'a': [1, 2, 3]}, {'a': [1]},
+                     ignore=[['a', 1]])) == [
+        ('remove', 'a', [(2, 3)])]
+
+
 if __name__ == "__main__":
     unittest.main()
