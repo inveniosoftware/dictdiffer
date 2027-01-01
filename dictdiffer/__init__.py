@@ -152,15 +152,14 @@ def diff(first, second, node=None, ignore=None, path_limit=None, expand=False,
 
         differ = False
 
-        if isinstance(_first, DICT_TYPES) and isinstance(_second, DICT_TYPES):
-            # dictionaries are not hashable, we can't use sets
-            def check(key):
-                """Test if key in current node should be ignored."""
-                return ignore is None or (
-                    dotted(_node + [key], default_type=tuple) not in ignore and
-                    tuple(_node + [key]) not in ignore
-                )
+        def check(key):
+            """Test if key in current node should be ignored."""
+            return ignore is None or (
+                dotted(_node + [key], default_type=tuple) not in ignore and
+                tuple(_node + [key]) not in ignore
+            )
 
+        if isinstance(_first, DICT_TYPES) and isinstance(_second, DICT_TYPES):
             intersection = [k for k in _first if k in _second and check(k)]
             addition = [k for k in _second if k not in _first and check(k)]
             deletion = [k for k in _first if k not in _second and check(k)]
@@ -172,10 +171,12 @@ def diff(first, second, node=None, ignore=None, path_limit=None, expand=False,
             len_first = len(_first)
             len_second = len(_second)
 
-            intersection = list(range(0, min(len_first, len_second)))
-            addition = list(range(min(len_first, len_second), len_second))
-            deletion = list(
-                reversed(range(min(len_first, len_second), len_first)))
+            intersection = [i for i in range(0, min(len_first, len_second))
+                            if check(i)]
+            addition = [i for i in range(min(len_first, len_second),
+                                         len_second) if check(i)]
+            deletion = [i for i in reversed(
+                range(min(len_first, len_second), len_first)) if check(i)]
 
             differ = True
 
